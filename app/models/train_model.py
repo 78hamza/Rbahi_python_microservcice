@@ -26,14 +26,14 @@ def train_sales_model(file_path ="app/data/sales", model_path = "app/models/mode
     df['date'] = range(len(df)) # proper numericd featreu from sorte ddate
 
     # trina model 
-    X = df['date']
+    X = df[['date']]
     y = df['total_sales']
 
     model = LinearRegression()
     model.fit(X, y)
 
     # save the model 
-    joblib.dumb(model, model_path)
+    joblib.dump(model, model_path)
     print(f"model trained and saved successfully ot {model_path}")
 
 
