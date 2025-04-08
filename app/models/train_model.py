@@ -3,31 +3,39 @@ from sklearn.linear_model import LinearRegression
 import joblib
 import os
 
-def train_sales_model(csv_path="app/data/sales.csv", model_path="app/model/model.pkl"):
-    # load dataset
-    df = pd.read_csv(csv_path)
+def train_sales_model(file_path ="app/data/sales", model_path = "app/models/model.pkl"):
+    # load dataset 
+    try:
+        if file_path.endswith('.xlsx'):
+            df = pd.read_excel(file_path)
+            print("Read excel file (.xlsx)")
+        else:
+            try:
+                df = pd.read_csv(file_path, encoding="utf-8")
+                print("read csv file with UTF-8 encoding")
+            except UnicodeEncodeError:
+                df = pd.read_csv(file_path, encoding="ISO-8859-1")
+                print("Fall back to ISO-8859-1 encoding for csv")
+    except Exception as e:
+        print(f"Error reading file {e}")
+        return 
+    
+    # handld datetiem format
+    df['date'] = pd.to_datetime(df['date'])
+    df = df.sort_values(by='date').reset_index(drop=True)
+    df['date'] = range(len(df)) # proper numericd featreu from sorte ddate
 
-    # convert dates to numeric 
-    df = df.reset_index()
-    df['day'] = df.index # simple feature
-
-    X = df[['day']]
+    # trina model 
+    X = df['date']
     y = df['total_sales']
 
-    # train model 
     model = LinearRegression()
-    model.fit(X,y)
+    model.fit(X, y)
 
-    # save the model
-    joblib.dump(model, model_path)
-    print(f"Model trained and saved successfully to the {model_path}")
+    # save the model 
+    joblib.dumb(model, model_path)
+    print(f"model trained and saved successfully ot {model_path}")
 
 
 if __name__ == "__main__":
     train_sales_model()
-
-
-# this will 
-    # read sales.csv file 
-    # train a simpel linear regression model 
-    # save it to model.pkl
