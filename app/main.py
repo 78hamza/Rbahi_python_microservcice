@@ -59,7 +59,31 @@ if uploaded_file:
             predictions.to_excel(writer, index=False, sheet_name='Forecast')
             # writer.save() # htis make an error because the there is no attribute in xlsxwriter
         excel_data = excel_buffer.getvalue()
-    
+
+        # what we will add now 
+        # """
+        #     we will show the folowwing from theei uploaded data:
+        #     1. total sales
+        #     2. average daily sales
+        #     3. highest sales day
+        #     4. lowes sales day
+        #     thes insight will appear above the sales char, right after file uploaded
+        # """
+        st.subheader("📌 Business summary")
+
+        total_sales = df['total_sales'].sum()
+        average_sales = df['total_sales'].mean()
+        highest_sales = df.loc[df['total_sales'].idxmax()]
+        lowest_sales = df.loc[df['total_sales'].idxmin()]
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1, col2, col3, col4 = st.columns(4)
+        col1.metric("💰 Total Sales", f"{total_sales:,.2f} MAD")
+        col2.metric("📈 Avg Daily Sales", f"{average_sales:,.2f} MAD")
+        col3.metric("🏆 Best Day", f"{highest_sales['date'].date()}", f"{highest_sales['total_sales']} MAD")
+        col4.metric("🫣 Worst Day", f"{lowest_sales['date'].date()}", f"{lowest_sales['total_sales']} MAD")
+
         # line chart 
         st.subheader("sales overview (past + Forecast)")
         fig, ax = plt.subplots()
@@ -77,6 +101,28 @@ if uploaded_file:
         ax.legend()
         st.pyplot(fig)
 
+        
 
-    else:
-        st.info("👈 please upload your sales csv to get started.")
+
+else:
+    file_path = "app/data/sales.csv"
+    st.info("👈 please upload your sales csv to get started.")
+    if st.button("try demo with sample data"):
+    # demo data from user without a file
+        demo_data = pd.DataFrame({
+            'date': pd.date_range("2025-03-01", periods=10), 
+            'total_prics': [240, 300, 270, 320, 310, 400, 390, 410, 380, 450]
+            })
+        st.subheader("Demo Data")
+        st.dataframe(demo_data)
+
+        # save demo data to file_path for consistency 
+        demo_data.to_csv(file_path, index=False)
+
+        # plot the demo file 
+        fig, ax = plt.subplots()
+        ax.plot(demo_data.index, demo_data['total_prics'])
+        ax.set_xlabel("Day")
+        ax.set_ylabel("Sales")
+        ax.legend()
+        st.pyplot(fig)

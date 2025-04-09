@@ -25,7 +25,7 @@ def train_sales_model(file_path ="app/data/sales", model_path = "app/models/mode
     df = df.sort_values(by='date').reset_index(drop=True)
     df['date'] = range(len(df)) # proper numericd featreu from sorte ddate
 
-    # trina model 
+    # train model 
     X = df[['date']]
     y = df['total_sales']
 
