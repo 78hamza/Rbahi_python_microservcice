@@ -32,6 +32,9 @@ def train_sales_model(file_path ="app/data/sales", model_path = "app/models/mode
     model = LinearRegression()
     model.fit(X, y)
 
+    # make sure mode directory exiss
+    os.makedirs(os.path.dirname(model_path), exist_ok=True)
+    
     # save the model 
     joblib.dump(model, model_path)
     print(f"model trained and saved successfully ot {model_path}")

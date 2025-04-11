@@ -5,6 +5,7 @@ from models.train_model import train_sales_model
 from models.predict import predict_next_days
 import matplotlib.pyplot as plt
 import io
+import shutil
 
 
 
@@ -16,18 +17,25 @@ st.write("welcome! upload your sales data (csv, excel) and get smart ofrecasts."
 
 uploaded_file = st.file_uploader("Upload you sales csv file", type=["csv", "xlsx"])
 if uploaded_file:
+
+    file_existension = uploaded_file.name.split('.')[-1]
+    file_path = f"app/data/sales.{file_existension}"
+
+    os.makedirs(os.path.dirname(file_path), exist_ok= True)
     # save the uploaded file 
-    file_path = f"app/data/sales.{uploaded_file.name.split('.')[-1]}"
     with open(file_path, "wb") as f:
         f.write(uploaded_file.getbuffer())
+
     st.success("file uploaded successfully")
 
 
     # show uploaded data
     if uploaded_file.name.endswith('.csv'):
         df = pd.read_csv(uploaded_file)
+        df['date'] = pd.to_datetime(df['date'])
     elif uploaded_file.name.endswith('.xlsx'):
         df = pd.read_excel(uploaded_file)
+        df['date'] = pd.to_datetime(df['date'])
     else:
         st.error("❌ unsupported fiel format.")
         st.stop()
@@ -36,10 +44,11 @@ if uploaded_file:
     st.subheader("uploaded data")
     st.dataframe(df)
 
-    # traikn the model
+    # train the model
 
     if st.button("Train model & show forecast"):
         train_sales_model(file_path)
+
         predictions = predict_next_days()
 
         st.subheader("Forecast for next 7 days")
@@ -47,10 +56,10 @@ if uploaded_file:
 
         # download csv
 
-        csv = predictions.to_csv(index=False).encode('utf-8')
+        pred_file = predictions.to_csv(index=False).encode('utf-8')
         st.download_button(
             label = "⬇️ Download predictions csv", 
-            data = csv,
+            data = pred_file,
             file_name = 'rbahi_predictions.csv',
             mime = 'text/csv',
         )
@@ -71,25 +80,29 @@ if uploaded_file:
         # """
         st.subheader("📌 Business summary")
 
-        total_sales = df['total_sales'].sum()
-        average_sales = df['total_sales'].mean()
-        highest_sales = df.loc[df['total_sales'].idxmax()]
-        lowest_sales = df.loc[df['total_sales'].idxmin()]
+        try:
+            total_sales = df['total_sales'].sum()
+            average_sales = df['total_sales'].mean()
+            highest_sales = df.loc[df['total_sales'].idxmax()]
+            lowest_sales = df.loc[df['total_sales'].idxmin()]
 
-        col1, col2, col3, col4 = st.columns(4)
+            col1, col2, col3, col4 = st.columns(4)
 
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("💰 Total Sales", f"{total_sales:,.2f} MAD")
-        col2.metric("📈 Avg Daily Sales", f"{average_sales:,.2f} MAD")
-        col3.metric("🏆 Best Day", f"{highest_sales['date'].date()}", f"{highest_sales['total_sales']} MAD")
-        col4.metric("🫣 Worst Day", f"{lowest_sales['date'].date()}", f"{lowest_sales['total_sales']} MAD")
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("💰 Total Sales", f"{total_sales:,.2f} MAD")
+            col2.metric("📈 Avg Daily Sales", f"{average_sales:,.2f} MAD")
+            col3.metric("🏆 Best Day", f"{highest_sales['date'].date()}", f"{highest_sales['total_sales']} MAD")
+            col4.metric("🫣 Worst Day", f"{lowest_sales['date'].date()}", f"{lowest_sales['total_sales']} MAD")
+        except KeyError as e:
+            st.warning("f'Missing column: {e}. Please make sure you r file includes a total sales and date columns")
 
         # line chart 
         st.subheader("sales overview (past + Forecast)")
         fig, ax = plt.subplots()
 
         # plot past sales
-        df['day'] = df.index
+        df['day'] = range(len(df))
+        df['day'] = pd.to_datetime(df['day'])
         ax.plot(df['day'], df['total_sales'], label="Past sales", marker = 'o')
 
         # plot predictions
@@ -105,7 +118,15 @@ if uploaded_file:
 
 
 else:
-    file_path = "app/data/sales.csv"
+    os.makedirs("app/data/demo_data", exist_ok = True)
+
+    file_path2 = "app/data/demo_data/sales_demo.csv"
+    
+    folder = os.path.dirname(file_path2)
+    os.makedirs(folder, exist_ok = True)
+    
+    if os.path.isdir(file_path2):
+        shutil.rmtree(file_path2)
     st.info("👈 please upload your sales csv to get started.")
     if st.button("try demo with sample data"):
     # demo data from user without a file
@@ -113,11 +134,12 @@ else:
             'date': pd.date_range("2025-03-01", periods=10), 
             'total_prics': [240, 300, 270, 320, 310, 400, 390, 410, 380, 450]
             })
+        # demo_data.to_csv(file_path2, index=False)
         st.subheader("Demo Data")
         st.dataframe(demo_data)
 
         # save demo data to file_path for consistency 
-        demo_data.to_csv(file_path, index=False)
+        demo_data.to_csv(file_path2, index=False)
 
         # plot the demo file 
         fig, ax = plt.subplots()
