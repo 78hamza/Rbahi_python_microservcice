@@ -70,6 +70,7 @@ st.markdown("[Your profile, comming soon]")
 # File uploader section
 with st.container():
     st.header("📁 Upload Your Sales File")
+    st.markdown("Upload your sales data in csv or excel then apply your filter to have best results.")
     
     uploaded_file = st.file_uploader("Upload you sales csv file", type=["csv", "xlsx"])
     if uploaded_file:
@@ -99,6 +100,35 @@ with st.container():
 
         st.subheader("uploaded data")
         st.dataframe(df)
+
+        # filter section
+        st.sidebar.subheader("Filter your data")
+
+        # ensure date is datetime
+        df['date'] = pd.to_datetime(df['date'])
+
+        # date range selectore
+        min_date = df['date'].min()
+        max_date = df['date'].max()
+        
+        date_range = st.sidebar.date_input("Select Date Range", [min_date, max_date], min_value = min_date, max_value = max_date)
+
+
+        # apply date filter 
+        if len(date_range) == 2:
+            start_date, end_date = pd.to_datetime(date_range[0]), pd.to_datetime(date_range[1])
+            df = df[(df['date'] >= start_date) & (df['date'] <= end_date)]
+        
+        # product & region filter 
+        if 'product' in df.columns:
+            products = df['product'].unique()
+            selected_products = st.sidebar.multiselect("Filter by product", products, default = products)
+            df = df[df['product'].isin(selected_products)]
+
+        if 'region' in df.columns:
+            regions = df['region']
+            selected_regions = st.sidebar.multiselect("Filter by regions", regions, default = regions)
+            df = df[df['region'].isin(selected_regions)]
 
         # train the model
 
