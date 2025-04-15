@@ -101,7 +101,8 @@ with st.container():
         st.subheader("uploaded data")
         st.dataframe(df)
 
-        # filter section
+        # -------------- filter section -------------------
+
         st.sidebar.subheader("Filter your data")
 
         # ensure date is datetime
@@ -129,6 +130,29 @@ with st.container():
             regions = df['region']
             selected_regions = st.sidebar.multiselect("Filter by regions", regions, default = regions)
             df = df[df['region'].isin(selected_regions)]
+        
+        # sales filter 
+        st.markdown("### Filter by sales Range")
+
+        # get min and max from current filtered data
+        min_sales = float(df['total_sales'].min())
+        max_sales = float(df['total_sales'].max())
+
+
+        # add a slider for filtering saels
+
+        sales_range = st.slider(
+            "Select sales range",
+            min_value = min_sales,
+            max_value = max_sales,
+            value = (min_sales, max_sales), 
+            step = 10.0
+        )
+
+        # apply the filter after the date filter
+        filtered_df = df[
+            (df['total_sales'] >= sales_range[0]) & (df['total_sales'] <= sales_range[1])   
+        ]
 
         # train the model
 
@@ -157,7 +181,7 @@ with st.container():
 
         # what we will add now 
         # """
-        #     we will show the folowwing from theei uploaded data:
+        #     we will show the folowwing from the uploaded data:
         #     1. total sales
         #     2. average daily sales
         #     3. highest sales day
